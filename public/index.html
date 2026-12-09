@@ -369,7 +369,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <script src="js/document-editor.js?v=74"></script>
 <script src="js/document-format.js?v=71"></script>
 <script src="js/document-views.js?v=74"></script>
-<script src="js/quotes.js?v=83"></script>
+<script src="js/quotes.js?v=84"></script>
 <script src="js/financial-collections.js?v=2"></script>
 <script src="js/dashboard.js?v=65"></script>
 <script src="js/suppliers.js?v=64"></script>
@@ -1888,10 +1888,10 @@ function quoteDeletionLinks(id){
   const jobs=(DB.jobs||[]).filter(job=>String(job.quoteId||'')===key||(job.invoiceId&&invoiceIds.has(String(job.invoiceId))));
   for(const job of jobs)if(job.invoiceId)invoiceIds.add(String(job.invoiceId));
   for(const invoice of DB.invoices||[])if(invoiceIds.has(String(invoice.id))&&!invoices.includes(invoice))invoices.push(invoice);
-  return {quote,invoices,jobs};
+  const receipts=(DB.receipts||[]).filter(receipt=>invoiceIds.has(String(receipt.invoiceId)));
+  return {quote,invoices,jobs,receipts};
 }
 function quoteDeletionBlockReason(links){
-  if(links.invoices.some(invoice=>invoiceCollectedAmount(invoice)>0.005||(DB.receipts||[]).some(receipt=>String(receipt.invoiceId)===String(invoice.id))))return 'This quote has a linked invoice with payment or receipt history. Keep it to preserve the financial record.';
   if(links.jobs.some(job=>job.stage&&job.stage!=='Quoted'&&job.stage!=='Quote'||Number(job.productionElapsedMs||0)>0||job.productionStartedAt||(job.stageHistory||[]).some(entry=>entry.from!=='Quoted'&&entry.from!=='Quote'||entry.to!=='Quoted'&&entry.to!=='Quote')))return 'This quote has a job with production history. Keep it to preserve the work record.';
   return '';
 }
@@ -1900,13 +1900,18 @@ function deleteQuoteCascade(id){
   if(!links.quote){toast('This quote is no longer available');return;}
   const blocked=quoteDeletionBlockReason(links);
   if(blocked){toast(blocked);return;}
-  const summary=`Delete quote ${id}${links.invoices.length?`, ${links.invoices.length} linked invoice(s)`:''}${links.jobs.length?` and ${links.jobs.length} linked job(s)`:''}? This cannot be undone.`;
+  const recordedPayments=links.invoices.reduce((total,invoice)=>total+invoiceCollectedAmount(invoice),0);
+  const paymentWarning=links.invoices.length||links.receipts.length
+    ? ` This permanently deletes ${links.invoices.length} linked invoice(s), ${links.receipts.length} payment receipt(s), and recorded payments of ${R(recordedPayments)}.`
+    : '';
+  const summary=`Delete quote ${id}${links.jobs.length?` and ${links.jobs.length} linked job(s)`:''}?${paymentWarning} This cannot be undone.`;
   if(!confirm(summary))return;
-  const invoiceIds=new Set(links.invoices.map(invoice=>String(invoice.id))),jobSet=new Set(links.jobs),previousQuotes=DB.quotes,previousInvoices=DB.invoices,previousJobs=DB.jobs;
+  const invoiceIds=new Set(links.invoices.map(invoice=>String(invoice.id))),jobSet=new Set(links.jobs),receiptSet=new Set(links.receipts),previousQuotes=DB.quotes,previousInvoices=DB.invoices,previousReceipts=DB.receipts,previousJobs=DB.jobs;
   DB.quotes=DB.quotes.filter(quote=>String(quote.id)!==String(id));
   DB.invoices=DB.invoices.filter(invoice=>!invoiceIds.has(String(invoice.id)));
+  DB.receipts=(DB.receipts||[]).filter(receipt=>!receiptSet.has(receipt));
   DB.jobs=(DB.jobs||[]).filter(job=>!jobSet.has(job));
-  if(!save()){DB.quotes=previousQuotes;DB.invoices=previousInvoices;DB.jobs=previousJobs;return;}
+  if(!save()){DB.quotes=previousQuotes;DB.invoices=previousInvoices;DB.receipts=previousReceipts;DB.jobs=previousJobs;return;}
   render();toast('Quote and linked records deleted');
 }
 function deleteReceipt(id){
