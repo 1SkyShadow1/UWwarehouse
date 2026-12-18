@@ -2,7 +2,9 @@
 (function(root){
   function documentVatNote(record={},meta={}){
     const note=typeof record.vatNote==='string'?record.vatNote.trim():'';
-    return note||(typeof meta.vatNote==='string'?meta.vatNote.trim():'')||'*Quoted prices above exclude VAT.';
+    const configured=note||(typeof meta.vatNote==='string'?meta.vatNote.trim():'')||'*Prices are Exclusive of VAT, To be Invoiced.';
+    if(/^\*Prices are Exclusive of VAT,\s*not charged\.?$/i.test(configured))return '*Prices are Exclusive of VAT, To be Invoiced.';
+    return configured.replace(/,\s*not charged(?:\s+for)?\s*,/ig,',');
   }
   function documentLineDescription(line={},options={}){
     let description=String(line.desc||'').trim();

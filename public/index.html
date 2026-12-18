@@ -277,7 +277,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .g-item .cap{padding:7px 9px;font-size:11px;color:var(--muted)}
 .doc-preview{background:#fff;color:#111;border-radius:8px;padding:28px;font-size:12.5px}
 </style>
-<link rel="stylesheet" href="css/documents.css?v=65">
+<link rel="stylesheet" href="css/documents.css?v=66">
 <link rel="stylesheet" href="css/assistant.css?v=65">
 </head>
 <body>
@@ -367,9 +367,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <script src="js/scan-duplicates.js?v=64"></script>
 <script src="js/scan-cleanup.js?v=64"></script>
 <script src="js/document-editor.js?v=74"></script>
-<script src="js/document-format.js?v=71"></script>
-<script src="js/document-views.js?v=74"></script>
-<script src="js/quotes.js?v=84"></script>
+<script src="js/document-format.js?v=72"></script>
+<script src="js/document-views.js?v=75"></script>
+<script src="js/quotes.js?v=85"></script>
 <script src="js/financial-collections.js?v=2"></script>
 <script src="js/dashboard.js?v=65"></script>
 <script src="js/suppliers.js?v=64"></script>
@@ -403,7 +403,7 @@ window.fetch=(input,options={})=>{
 };
 
 const seed = {
-  meta:{company:'Upholstery Warehouse',tagline:'ALL THINGS UPHOLSTERY...',phone:'077 412 8367',email:'info@upholsterywarehouse.co.za',address:'4, 5th Avenue, Edenvale',bank:'First National Bank',account:'63173509557',branch:'250655',vatNote:'*Prices are Exclusive of VAT, not charged',fy:'2026',cloud:{url:'',key:'',table:'uw_accounting_data',workspace:'default'}},
+  meta:{company:'Upholstery Warehouse',tagline:'ALL THINGS UPHOLSTERY...',phone:'077 412 8367',email:'info@upholsterywarehouse.co.za',address:'4, 5th Avenue, Edenvale',bank:'First National Bank',account:'63173509557',branch:'250655',vatNote:'*Prices are Exclusive of VAT, To be Invoiced.',fy:'2026',cloud:{url:'',key:'',table:'uw_accounting_data',workspace:'default'}},
   invoices:[
     {id:'GM04032503',date:'2025-04-12',customer:'Waseela',contact:'0832186063',email:'',project:'Re-Upholstery',items:[{code:'1001-01',desc:'2x Wingback Chairs',qty:1,price:3800},{code:'1001-02',desc:'Transport',qty:1,price:300}],deposit:0,paid:4100,status:'Paid',fy:'2025'},
     {id:'GM11042501',date:'2025-04-11',customer:'Transworld',contact:'Luzaan · 614011766',email:'info@upholsterywarehouse.co.za',project:'Office Re-Upholstery',items:[{code:'1002-01',desc:'Guest Chairs (Super Leather, new foam/decron)',qty:6,price:1350},{code:'1002-02',desc:'Office Desk Chairs on Wheels (Super Leather)',qty:3,price:1650}],deposit:0,paid:0,status:'Pending',fy:'2025'},
@@ -1874,7 +1874,7 @@ function viewInvoiceLegacy(id){
       <tr><td colspan="3" style="text-align:right">Paid:</td><td class="num">${R((i.paid||0)+(i.deposit||0))}</td></tr>
       <tr><td colspan="3" style="text-align:right;font-weight:bold">BALANCE:</td><td class="num"><b>${R(invBalance(i))}</b></td></tr>
     </table>
-    <p style="font-size:10px;margin-top:12px">${m.vatNote}. All goods remain the property of Upholstery Warehouse until account is settled in full. Banking: ${m.bank}, Current Account ${m.account}, Branch ${m.branch}. Kindly use INV number as reference. E&OE</p>
+    <p style="font-size:10px;margin-top:12px">${documentVatNote(i,m)} All goods remain the property of Upholstery Warehouse until account is settled in full. Banking: ${m.bank}, Current Account ${m.account}, Branch ${m.branch}. Kindly use INV number as reference.</p><div class="document-end-note" style="text-align:center">E&amp;OE. Produced by UW</div>
   </div>
   <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
     <button class="btn" onclick="closeModal()">Close</button>

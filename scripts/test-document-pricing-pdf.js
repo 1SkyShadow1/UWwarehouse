@@ -6,9 +6,10 @@ const {EventEmitter}=require('node:events');
 const test=require('node:test');
 const {documentRenderer}=require('../lib/document-pdf');
 let rendered=[];
+let textAlignments=[];
 class CapturedPdf extends EventEmitter{
-  constructor(){super();this.y=40;rendered=[];}
-  text(value){rendered.push(String(value));this.y+=10;return this;}
+  constructor(options){super();this.y=40;this.page={width:options.size==='LETTER'?612:595};rendered=[];textAlignments=[];}
+  text(value,...args){rendered.push(String(value));const options=args[2];if(options?.align)textAlignments.push({value:String(value),align:options.align,x:args[0],width:options.width,pageWidth:this.page.width});this.y+=10;return this;}
   font(){return this;} fontSize(){return this;} fillColor(){return this;}
   moveTo(){return this;} lineTo(){return this;} strokeColor(){return this;}
   rect(){return this;} lineWidth(){return this;} stroke(){return this;} image(){return this;}
@@ -25,6 +26,7 @@ test('PDF quote omits internal revision numbers and prints only selling amounts'
   assert.match(output,/Quote number: QA-QUOTE/);assert.doesNotMatch(output,/Revision\s*3|\br3\b/);assert.match(output,/valid until 2026-11-19/);
   assert.match(output,/collection and delivery within a 5km radius/);assert.doesNotMatch(output,/10km radius/);
   assert(!output.includes('valid for 30 days'));
+  const endNote=textAlignments.find(item=>item.value==='E&OE. Produced by UW');assert.equal(endNote?.align,'center');assert.equal(endNote.x+endNote.width/2,endNote.pageWidth/2);
   assert(!output.includes('987654321')&&!output.includes('54321')&&!/unitCost|markupPercent/.test(output));
   assert(output.includes(Number(318.75).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2})));
 });
@@ -55,6 +57,47 @@ test('historical quote without expiry does not invent a validity period',async()
 test('invoice rendering keeps internal pricing metadata private',async()=>{
   await loadRenderer(CapturedPdf)({kind:'invoice',record});
   assert(!rendered.join('\n').includes('987654321'));
+  const endNote=textAlignments.find(item=>item.value==='E&OE. Produced by UW');assert.equal(endNote?.align,'center');assert.equal(endNote.x+endNote.width/2,endNote.pageWidth/2);
+});
+
+test('default VAT wording removes Not charged and stays consistent across invoices and quotes',async()=>{
+  const {documentVatNote}=require('../public/js/document-format');
+  const expected='*Prices are Exclusive of VAT, To be Invoiced.';
+  assert.equal(documentVatNote({},{}),expected);
+  assert.equal(documentVatNote({}, {vatNote:'*Prices are Exclusive of VAT, not charged'}),expected);
+  assert.equal(documentVatNote({vatNote:'*Prices are Exclusive of VAT, not charged.'},{}),expected);
+  assert.equal(documentVatNote({vatNote:'Prices are exclusive of VAT, not charged for, as stated in the original invoice.'},{}),'Prices are exclusive of VAT, as stated in the original invoice.');
+  for(const kind of ['invoice','quote']){
+    await loadRenderer(CapturedPdf)({kind,record,meta:{vatNote:'*Prices are Exclusive of VAT, not charged'}});
+    const output=rendered.join('\n');
+    assert(output.includes(expected));
+    assert(!/not charged/i.test(output));
+    assert(!output.includes('To be Invoiced. To be Invoiced.'));
+  }
+});
+
+test('browser invoice and quote previews place the centered E&OE note after signatures',()=>{
+  const {documentVatNote}=require('../public/js/document-format');
+  const invoice={...record,vatNote:'*Prices are Exclusive of VAT, not charged'};
+  let html='';
+  const context=vm.createContext({
+    DB:{meta:{vatNote:'*Prices are Exclusive of VAT, not charged',bank:'FNB',account:'123',branch:'001'},invoices:[invoice],quotes:[{...record,vatNote:''}]},
+    escapeHtml:String,viewerControls:()=>'',documentLineDescription:item=>item.desc,documentVatNote,
+    invTotal:item=>item.items.reduce((sum,line)=>sum+line.qty*line.price,0),
+    R:value=>'R '+Number(value||0).toFixed(2),money:value=>Number(value||0).toFixed(2),
+    statusBadge:()=>'',whatsappIcon:'',modal:value=>{html=value;},
+  });
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','public/js/document-views.js'),'utf8'),context);
+  context.viewInvoice(invoice.id);
+  assert.match(html,/class="document-end-note"[^>]*>E&amp;OE\. Produced by UW/);
+  assert(html.indexOf('document-end-note')>html.lastIndexOf('signature-grid'));
+  assert(html.includes('*Prices are Exclusive of VAT, To be Invoiced.'));
+  assert(!/not charged/i.test(html));
+  context.viewQuote(record.id);
+  assert.match(html,/class="document-end-note">E&amp;OE\. Produced by UW/);
+  assert(html.indexOf('document-end-note')>html.lastIndexOf('signature-grid'));
+  assert(html.includes('*Prices are Exclusive of VAT, To be Invoiced.'));
+  assert(!/not charged/i.test(html));
 });
 
 test('source-specific VAT wording is preserved in invoice and quote PDFs without adding tax again',async()=>{

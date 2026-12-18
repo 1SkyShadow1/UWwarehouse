@@ -19,7 +19,7 @@
 .quote-template table th:nth-child(3){width:16%}.quote-template table th:nth-child(4){width:18%}
 .quote-template table th:not(:first-child),.quote-template table td:not(:first-child){text-align:right}
 .template-doc .signature-grid{margin-top:44px;row-gap:30px}
-.template-doc .document-end-note{font-size:9px;text-align:right;margin-top:12px;break-inside:avoid}
+.template-doc .document-end-note{font-size:9px;text-align:center;margin-top:12px;break-inside:avoid}
 .quote-template .terms{margin-top:6px;line-height:1.5}
 .template-doc tr,.template-doc .signature-grid{break-inside:avoid}
 .template-doc thead{display:table-header-group}
