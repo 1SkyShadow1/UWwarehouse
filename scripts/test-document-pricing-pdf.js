@@ -100,6 +100,20 @@ test('browser invoice and quote previews place the centered E&OE note after sign
   assert(!/not charged/i.test(html));
 });
 
+test('settings displays the normalized default VAT wording',()=>{
+  const index=fs.readFileSync(path.join(__dirname,'..','public/index.html'),'utf8');
+  const start=index.indexOf('function vSettings(c){'),end=index.indexOf('/* ---------- Modal ---------- */',start);
+  const context=vm.createContext({
+    DB:{meta:{vatNote:'*Prices are Exclusive of VAT, not charged',fy:'2026'}},
+    escapeHtml:String,documentVatNote:require('../public/js/document-format').documentVatNote,
+    localServerOnly:true,serverConflict:null,
+  });
+  vm.runInContext(index.slice(start,end),context);
+  const container={innerHTML:''};context.vSettings(container);
+  assert(container.innerHTML.includes('*Prices are Exclusive of VAT, To be Invoiced.'));
+  assert(!/not charged/i.test(container.innerHTML));
+});
+
 test('source-specific VAT wording is preserved in invoice and quote PDFs without adding tax again',async()=>{
   const vatNote='Source contract total includes VAT of R 20,179.38.';
   for(const kind of ['invoice','quote']){

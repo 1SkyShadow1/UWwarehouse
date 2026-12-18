@@ -369,7 +369,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <script src="js/document-editor.js?v=74"></script>
 <script src="js/document-format.js?v=72"></script>
 <script src="js/document-views.js?v=75"></script>
-<script src="js/quotes.js?v=85"></script>
+<script src="js/quotes.js?v=86"></script>
 <script src="js/financial-collections.js?v=2"></script>
 <script src="js/dashboard.js?v=65"></script>
 <script src="js/suppliers.js?v=64"></script>
@@ -2844,7 +2844,7 @@ function vSettings(c){
     <h3>System profile</h3>
     <div class="frm">
       ${Object.entries({company:'Company',tagline:'Tagline',phone:'Phone',email:'Email',address:'Address',bank:'Bank',account:'Account No',branch:'Branch Code',vatNote:'VAT Note'}).map(([k,l])=>`
-      <div class="fld"><label>${l}</label><input value="${m[k]||''}" onchange="DB.meta['${k}']=this.value;save();toast('Saved')"></div>`).join('')}
+      <div class="fld"><label>${l}</label><input value="${escapeHtml(k==='vatNote'?documentVatNote({},m):m[k]||'')}" onchange="DB.meta['${k}']=this.value;save();toast('Saved')"></div>`).join('')}
     </div>
 
     <h3 style="margin-top:22px">System behaviour</h3>
